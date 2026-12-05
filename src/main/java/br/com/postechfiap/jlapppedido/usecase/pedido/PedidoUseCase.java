@@ -106,7 +106,7 @@ public class PedidoUseCase {
     try {
       pedidoPublisher.send(PedidoMapper.toEventoPedido(pedido));
     } catch (JsonProcessingException e) {
-      e.printStackTrace();
+      throw new IllegalStateException("Falha ao serializar o pedido " + pedido.getNumeroPedido(), e);
     }
 
     return PedidoMapper.toDTO(pedido);
@@ -174,7 +174,14 @@ public class PedidoUseCase {
     log.info("Atualizando o pedido de numero: {} !", numeroPedido);
     pedido.setNumeroPedido(numeroPedido);
     pedido.setStatusPagamento(statusPagamento);
-    pedido.setEstado(estado);
+    // Estado só avança: evento atrasado/repetido não faz o pedido voltar (ex.: PRONTO -> RECEBIDO).
+    if (estado != null && (pedido.getEstado() == null
+        || estado.getValorEstado() >= pedido.getEstado().getValorEstado())) {
+      pedido.setEstado(estado);
+    } else if (estado != null) {
+      log.info("Pedido {}: estado {} ignorado, atual é {}.", numeroPedido, estado,
+          pedido.getEstado());
+    }
 
     PedidoDTO dto = PedidoMapper.toDTO(pedidoGateway.atualizar(pedido));
     log.info("{} alterado com sucesso!", dto.toString());
@@ -218,15 +225,21 @@ public class PedidoUseCase {
             pedido -> pedido.setItemPedidoDTOs(itemPedidoUseCase.buscarItemPedido(pedido.getId())))
         .collect(Collectors.toList());
 
+    // Reivindica antes de publicar: com 2+ réplicas só uma marca o pedido e publica. Se a
+    // publicação falhar, a flag volta e o próximo ciclo tenta de novo.
     PedidoMapper.toEventoPedidoCozinha(pedidoDTOs).forEach(eventoPedidoCozinha -> {
+      if (!pedidoGateway.reivindicarEnvioCozinha(eventoPedidoCozinha.getId())) {
+        log.info("Pedido: {} já enviado por outra instância.",
+            eventoPedidoCozinha.getNumeroPedido());
+        return;
+      }
       try {
         pedidoPublisher.sendPedidoCozinha(eventoPedidoCozinha);
         log.info("Pedido: {} enviado para cozinha!", eventoPedidoCozinha.getNumeroPedido());
-        pedidoGateway.atualizarEnviadoCozinha(eventoPedidoCozinha.getId(), true);
-        log.info("Pedido: {} atualizado para enviado para cozinha!",
-            eventoPedidoCozinha.getNumeroPedido());
-      } catch (JsonProcessingException e) {
-        e.printStackTrace();
+      } catch (JsonProcessingException | RuntimeException e) {
+        pedidoGateway.atualizarEnviadoCozinha(eventoPedidoCozinha.getId(), false);
+        log.error("Pedido: {} não foi para a cozinha, nova tentativa no próximo ciclo.",
+            eventoPedidoCozinha.getNumeroPedido(), e);
       }
     });
 

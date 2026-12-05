@@ -66,4 +66,9 @@ public class PedidoGateway implements IPedidoGateway {
 
   }
 
+  @Override
+  public boolean reivindicarEnvioCozinha(Long id) {
+    return pedidoRepository.marcarEnviadoCozinhaSeNaoEnviado(id) == 1;
+  }
+
 }

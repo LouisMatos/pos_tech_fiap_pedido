@@ -8,51 +8,41 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import br.com.postechfiap.jlapppedido.domain.pedido.model.EventoPedido;
 import br.com.postechfiap.jlapppedido.domain.pedido.model.EventoPedidoCozinha;
-import br.com.postechfiap.jlapppedido.domain.pedido.model.Pedido;
 import lombok.RequiredArgsConstructor;
 
 @Component
 @RequiredArgsConstructor
 public class PedidoPublisher {
 
+  static final long TIMEOUT_CONFIRM_MS = 5000;
+
   private final RabbitTemplate rabbitTemplate;
   private final Queue pedidoQueue;
   private final Queue cozinhaQueue;
 
-
-  public void send(Pedido pedido) throws JsonProcessingException {
-    String json = convertIntoJson(pedido);
-    rabbitTemplate.convertAndSend(pedidoQueue.getName(), json);
-  }
-
   public void send(EventoPedido eventoPedido) throws JsonProcessingException {
-    String json = convertIntoJson(eventoPedido);
-    rabbitTemplate.convertAndSend(pedidoQueue.getName(), json);
+    publicar(pedidoQueue.getName(), convertIntoJson(eventoPedido));
   }
 
   public void sendPedidoCozinha(EventoPedidoCozinha eventoPedidoCozinha)
       throws JsonProcessingException {
-    String json = convertIntoJson(eventoPedidoCozinha);
-    rabbitTemplate.convertAndSend(cozinhaQueue.getName(), json);
+    publicar(cozinhaQueue.getName(), convertIntoJson(eventoPedidoCozinha));
   }
 
-  private String convertIntoJson(Pedido pedido) throws JsonProcessingException {
-    ObjectMapper mapper = new ObjectMapper();
-    mapper.registerModule(new JavaTimeModule());
-    return mapper.writeValueAsString(pedido);
+  // Publisher confirm (spring.rabbitmq.publisher-confirm-type=simple): nack ou timeout vira
+  // exceção para quem chamou, em vez de sucesso silencioso.
+  private void publicar(String fila, String json) {
+    rabbitTemplate.invoke(ops -> {
+      ops.convertAndSend(fila, json);
+      ops.waitForConfirmsOrDie(TIMEOUT_CONFIRM_MS);
+      return null;
+    });
   }
 
-  private String convertIntoJson(EventoPedido eventoPedido) throws JsonProcessingException {
+  private String convertIntoJson(Object evento) throws JsonProcessingException {
     ObjectMapper mapper = new ObjectMapper();
     mapper.registerModule(new JavaTimeModule());
-    return mapper.writeValueAsString(eventoPedido);
-  }
-
-  private String convertIntoJson(EventoPedidoCozinha eventoPedidoCozinha)
-      throws JsonProcessingException {
-    ObjectMapper mapper = new ObjectMapper();
-    mapper.registerModule(new JavaTimeModule());
-    return mapper.writeValueAsString(eventoPedidoCozinha);
+    return mapper.writeValueAsString(evento);
   }
 
 }

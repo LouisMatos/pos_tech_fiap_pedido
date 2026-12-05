@@ -7,6 +7,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -228,11 +230,79 @@ public class PedidoUseCaseTest {
         .thenReturn(Arrays.asList(new ItemPedidoDTO()));
     when(itemPedidoUseCase.buscarItemPedido(anyLong()))
         .thenReturn(Arrays.asList(new ItemPedidoDTO()));
+    when(pedidoGateway.reivindicarEnvioCozinha(any())).thenReturn(true);
     doNothing().when(pedidoPublisher).sendPedidoCozinha(any());
 
     pedidoUseCase.processarPedidosPagos();
 
     verify(pedidoPublisher, times(1)).sendPedidoCozinha(any());
+  }
+
+  @Test
+  @DisplayName("Scheduler não publica pedido já reivindicado por outra réplica")
+  void processarPedidosPagosNaoPublicaQuandoOutraReplicaReivindicou()
+      throws JsonProcessingException {
+    when(pedidoGateway.buscarTodos()).thenReturn(Arrays.asList(createFakePedidoPagoNaoEnviado()));
+    when(itemPedidoUseCase.buscarItemPedido(anyLong()))
+        .thenReturn(Arrays.asList(new ItemPedidoDTO()));
+    when(pedidoGateway.reivindicarEnvioCozinha(any())).thenReturn(false);
+
+    pedidoUseCase.processarPedidosPagos();
+
+    verify(pedidoPublisher, never()).sendPedidoCozinha(any());
+  }
+
+  @Test
+  @DisplayName("Scheduler devolve a flag quando a publicação falha")
+  void processarPedidosPagosDevolveFlagQuandoPublicacaoFalha() throws JsonProcessingException {
+    Pedido pedido = createFakePedidoPagoNaoEnviado();
+    when(pedidoGateway.buscarTodos()).thenReturn(Arrays.asList(pedido));
+    when(itemPedidoUseCase.buscarItemPedido(anyLong()))
+        .thenReturn(Arrays.asList(new ItemPedidoDTO()));
+    when(pedidoGateway.reivindicarEnvioCozinha(any())).thenReturn(true);
+    doThrow(new IllegalStateException("broker fora")).when(pedidoPublisher)
+        .sendPedidoCozinha(any());
+
+    pedidoUseCase.processarPedidosPagos();
+
+    verify(pedidoGateway).atualizarEnviadoCozinha(pedido.getId(), false);
+  }
+
+  @Test
+  @DisplayName("Status da fila não faz o estado regredir")
+  void atualizarStatusPagamentoIgnoraEstadoQueRegride() {
+    Pedido pedido = createFakePedido();
+    pedido.setEstado(Estado.EM_PREPARACAO);
+    when(pedidoGateway.buscaPedidoNumeroPedido("N1")).thenReturn(Optional.of(pedido));
+    when(pedidoGateway.atualizar(any(Pedido.class))).thenAnswer(inv -> inv.getArgument(0));
+
+    PedidoDTO result =
+        pedidoUseCase.atualizarStatusPagamento("N1", StatusPagamento.APROVADO, Estado.RECEBIDO);
+
+    assertEquals(Estado.EM_PREPARACAO, result.getEstado());
+    assertEquals(StatusPagamento.APROVADO, result.getStatusPagamento());
+  }
+
+  @Test
+  @DisplayName("Status da fila não zera enviadoCozinha")
+  void atualizarStatusPagamentoPreservaEnviadoCozinha() {
+    Pedido pedido = createFakePedido();
+    pedido.setEnviadoCozinha(true);
+    when(pedidoGateway.buscaPedidoNumeroPedido("N1")).thenReturn(Optional.of(pedido));
+    when(pedidoGateway.atualizar(any(Pedido.class))).thenAnswer(inv -> inv.getArgument(0));
+
+    PedidoDTO result =
+        pedidoUseCase.atualizarStatusPagamento("N1", StatusPagamento.APROVADO, Estado.RECEBIDO);
+
+    assertTrue(result.isEnviadoCozinha());
+  }
+
+  private Pedido createFakePedidoPagoNaoEnviado() {
+    Pedido pedido = createFakePedido();
+    pedido.setStatusPagamento(StatusPagamento.APROVADO);
+    pedido.setEstado(Estado.RECEBIDO);
+    pedido.setEnviadoCozinha(false);
+    return pedido;
   }
 
   @Test

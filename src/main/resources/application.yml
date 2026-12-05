@@ -41,9 +41,18 @@ spring:
       idle-timeout: 30000
   rabbitmq:
     virtual-host: /
+    # nack/timeout do broker vira exceção no publish (PedidoPublisher)
+    publisher-confirm-type: simple
     listener:
       simple:
+        prefetch: 10
+        # sem requeue: esgotado o retry a mensagem vai para a DLQ da fila
         default-requeue-rejected: false
+        retry:
+          enabled: true
+          max-attempts: 3
+          initial-interval: 1s
+          multiplier: 2
 
 
 management:
@@ -67,16 +76,10 @@ jlapp:
     hom-url: http://localhost:8070
     prod-url: https://localhost:8070
 
-# Nomes de filas valem para todos os envs (dev/hom/prod); so a conexao muda por profile/env var
+# Nomes de filas valem para todos os envs (dev/hom/prod); so a conexao muda por profile/env var.
+# Topologia (DLQ, exchange default) em docs/ai/contratos.md do workspace.
 mq:
   queues:
     pedidos: pedidos-mq
     statuspedidos: status-pedidos-mq
     cozinha: cozinha-mq
-  exchanges:
-    direct: direct-exchange
-  routing:
-    key:
-      pedidos: pedidos-key
-      statuspedidos: status-pedidos-key
-      cozinha: cozinha-key

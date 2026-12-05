@@ -18,4 +18,7 @@ public interface IPedidoGateway {
 
   void atualizarEnviadoCozinha(Long id, boolean enviadoCozinha);
 
+  // true só para quem marcou o envio primeiro (pedido ainda não enviado à cozinha)
+  boolean reivindicarEnvioCozinha(Long id);
+
 }

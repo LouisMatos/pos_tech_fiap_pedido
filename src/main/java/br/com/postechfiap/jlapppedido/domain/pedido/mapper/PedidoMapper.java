@@ -105,6 +105,7 @@ public class PedidoMapper {
     pedido.setNumeroPedido(pedidoDTO.getNumeroPedido());
     pedido.setStatusPagamento(pedidoDTO.getStatusPagamento());
     pedido.setValorPedido(pedidoDTO.getValorPedido());
+    pedido.setEnviadoCozinha(pedidoDTO.isEnviadoCozinha());
 
     return pedido;
   }
@@ -122,6 +123,7 @@ public class PedidoMapper {
     pedidoSchema.setNumeroPedido(pedido.getNumeroPedido());
     pedidoSchema.setStatusPagamento(pedido.getStatusPagamento());
     pedidoSchema.setValorPedido(pedido.getValorPedido());
+    pedidoSchema.setEnviadoCozinha(pedido.isEnviadoCozinha());
 
     return pedidoSchema;
   }

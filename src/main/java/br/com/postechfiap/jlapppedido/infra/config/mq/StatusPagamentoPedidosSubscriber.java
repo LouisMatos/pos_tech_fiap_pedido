@@ -2,6 +2,7 @@ package br.com.postechfiap.jlapppedido.infra.config.mq;
 
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.stereotype.Component;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
@@ -21,21 +22,18 @@ public class StatusPagamentoPedidosSubscriber {
     this.log = log;
   }
 
+  // Sem catch: falha volta para o container, que faz retry e depois manda para
+  // status-pedidos-mq.dlq.
   @RabbitListener(queues = "${mq.queues.statuspedidos}")
-  public void receive(String message) {
+  public void receive(String message) throws JsonProcessingException {
     ObjectMapper mapper = new ObjectMapper();
     mapper.registerModule(new JavaTimeModule());
     mapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
-    try {
 
-      EventoPedido pedido = mapper.readValue(message, EventoPedido.class);
-      log.info("Pedido recebido da fila: {}", pedido);
-      peddidoUseCase.atualizarStatusPagamento(pedido.getNumeroPedido(), pedido.getStatusPagamento(),
-          pedido.getEstado());
-
-    } catch (Exception e) {
-      log.error("Erro ao processar a mensagem: {}", message, e);
-    }
+    EventoPedido pedido = mapper.readValue(message, EventoPedido.class);
+    log.info("Pedido recebido da fila: {}", pedido);
+    peddidoUseCase.atualizarStatusPagamento(pedido.getNumeroPedido(), pedido.getStatusPagamento(),
+        pedido.getEstado());
   }
 
 }
