@@ -11,8 +11,39 @@ spring:
     add-properties: false
   main:
     allow-circular-references: true
+    allow-bean-definition-overriding: true
   lifecycle:
     timeout-per-shutdown-phase: 25s
+  # data.sql e idempotente (INSERT ... WHERE NOT EXISTS): seguro rodar a cada boot em qualquer env
+  sql:
+    init:
+      mode: always
+  jpa:
+    show-sql: false
+    generate-ddl: false
+    hibernate:
+      ddl-auto: update
+    database-platform: org.hibernate.dialect.PostgreSQLDialect
+    open-in-view: false
+    defer-datasource-initialization: true
+    properties:
+      hibernate:
+        jdbc:
+          lob:
+            non_contextual_creation: true
+          time_zone: America/Sao_Paulo
+        timezone:
+          default_storage: NORMALIZE_UTC
+  datasource:
+    hikari:
+      maximum-pool-size: 5
+      max-lifetime: 1800000
+      idle-timeout: 30000
+  rabbitmq:
+    virtual-host: /
+    listener:
+      simple:
+        default-requeue-rejected: false
 
 
 management:
@@ -35,3 +66,17 @@ jlapp:
     dev-url: http://localhost:8070
     hom-url: http://localhost:8070
     prod-url: https://localhost:8070
+
+# Nomes de filas valem para todos os envs (dev/hom/prod); so a conexao muda por profile/env var
+mq:
+  queues:
+    pedidos: pedidos-mq
+    statuspedidos: status-pedidos-mq
+    cozinha: cozinha-mq
+  exchanges:
+    direct: direct-exchange
+  routing:
+    key:
+      pedidos: pedidos-key
+      statuspedidos: status-pedidos-key
+      cozinha: cozinha-key
