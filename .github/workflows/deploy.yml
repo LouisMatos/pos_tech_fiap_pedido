@@ -184,15 +184,8 @@ jobs:
         run: |
           kubectl apply -k k8s/overlays/${{ needs.resolve-env.outputs.environment }}
 
-      - name: Wait for Ingress
-        run: |
-          kubectl wait --for=condition=Programmed ingress/jlapp-pedido-ingress -n default --timeout=180s
-
       - name: Wait for rollout
         run: |
           kubectl rollout status deployment/jlapp-pedido-deployment -n default --timeout=300s
-
-      - name: Smoke test
-        run: |
-          ALB_HOST=$(kubectl get ingress jlapp-pedido-ingress -n default -o jsonpath='{.status.loadBalancer.ingress[0].hostname}')
-          curl -sf --max-time 10 "http://${ALB_HOST}/api/v1/produtos" -o /dev/null
+          # ALB e interno (atras do API Gateway): o runner nao alcanca; a readiness
+          # do rollout e o healthcheck do ALB sao a checagem aqui.
