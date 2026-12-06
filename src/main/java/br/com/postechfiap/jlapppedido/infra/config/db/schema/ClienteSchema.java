@@ -27,7 +27,8 @@ public class ClienteSchema implements Serializable {
   @Column(name = "id_cliente")
   private Long id;
 
-  @OneToMany(mappedBy = "clienteSchema", cascade = CascadeType.DETACH, fetch = FetchType.EAGER)
+  // LAZY: histórico do cliente não é lido em lugar nenhum (spec paginacao-e-carga-jpa)
+  @OneToMany(mappedBy = "clienteSchema", cascade = CascadeType.DETACH, fetch = FetchType.LAZY)
   @Column(nullable = true)
   private List<PedidoSchema> pedidosSchema;
 

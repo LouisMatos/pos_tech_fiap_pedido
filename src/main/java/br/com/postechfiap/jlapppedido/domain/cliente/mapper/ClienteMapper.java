@@ -39,7 +39,7 @@ public class ClienteMapper {
     cliente.setNome(schema.getNome());
     cliente.setEmail(schema.getEmail());
     cliente.setCpf(schema.getCpf());
-    cliente.setPedidos(PedidoMapper.toListDomain(schema.getPedidosSchema()));
+    // pedidos do cliente não são mapeados: ninguém lê e carregava o histórico inteiro
     return cliente;
   }
 

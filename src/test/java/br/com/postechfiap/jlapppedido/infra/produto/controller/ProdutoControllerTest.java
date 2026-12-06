@@ -1,5 +1,6 @@
 package br.com.postechfiap.jlapppedido.infra.produto.controller;
 
+import br.com.postechfiap.jlapppedido.shared.utils.Pagina;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -51,13 +52,14 @@ class ProdutoControllerTest {
   @Test
   @DisplayName("Should return all products")
   void shouldReturnAllProducts() {
-    List<ProdutoDTO> produtos = Collections.singletonList(new ProdutoDTO());
-    when(produtoUseCase.buscarTodosProdutos()).thenReturn(produtos);
+    Pagina<ProdutoDTO> produtos =
+        new Pagina<>(Collections.singletonList(new ProdutoDTO()), 0, 20, 1);
+    when(produtoUseCase.buscarTodosProdutos(0, 20)).thenReturn(produtos);
 
-    ResponseEntity<List<ProdutoDTO>> result = produtoController.buscarTodosProdutos();
+    ResponseEntity<Pagina<ProdutoDTO>> result = produtoController.buscarTodosProdutos(0, 20);
 
     assertNotNull(result.getBody());
-    assertFalse(result.getBody().isEmpty());
+    assertFalse(result.getBody().itens().isEmpty());
     assertEquals(200, result.getStatusCode().value());
   }
 

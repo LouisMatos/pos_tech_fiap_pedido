@@ -1,5 +1,8 @@
 package br.com.postechfiap.jlapppedido.usecase.produto;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import br.com.postechfiap.jlapppedido.shared.utils.Pagina;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -86,19 +89,25 @@ class ProdutoUseCaseTest {
   @Test
   @DisplayName("Should return all products")
   void shouldReturnAllProducts() {
-    when(produtoGateway.buscarTodosProdutos()).thenReturn(Arrays.asList(createFakeProduto()));
+    when(produtoGateway.buscarProdutos(0, 20))
+        .thenReturn(new Pagina<>(Arrays.asList(createFakeProduto()), 0, 20, 1));
 
-    List<ProdutoDTO> result = produtoUseCase.buscarTodosProdutos();
+    Pagina<ProdutoDTO> result = produtoUseCase.buscarTodosProdutos(0, 20);
 
-    assertFalse(result.isEmpty());
+    assertFalse(result.itens().isEmpty());
+    assertEquals(1, result.total());
   }
 
   @Test
-  @DisplayName("Should return empty list when no products")
-  void shouldReturnEmptyListWhenNoProducts() {
-    when(produtoGateway.buscarTodosProdutos()).thenReturn(Collections.emptyList());
+  @DisplayName("Sem produtos devolve página vazia (não mais 422)")
+  void shouldReturnEmptyPageWhenNoProducts() {
+    when(produtoGateway.buscarProdutos(0, 100))
+        .thenReturn(new Pagina<>(Collections.emptyList(), 0, 100, 0));
 
-    assertThrows(UnprocessableEntityException.class, () -> produtoUseCase.buscarTodosProdutos());
+    Pagina<ProdutoDTO> result = produtoUseCase.buscarTodosProdutos(0, 1000);
+
+    assertTrue(result.itens().isEmpty());
+    assertEquals(100, result.tamanho());
   }
 
   @Test
@@ -122,7 +131,8 @@ class ProdutoUseCaseTest {
   @Test
   @DisplayName("Should return products by category")
   void shouldReturnProductsByCategory() {
-    when(produtoGateway.buscarTodosProdutos()).thenReturn(Arrays.asList(createFakeProduto()));
+    when(produtoGateway.buscarProdutosPorCategoria(1L))
+        .thenReturn(Arrays.asList(createFakeProduto()));
 
     List<ProdutoDTO> result = produtoUseCase.buscarProdutosPorCategoria(1L);
 
@@ -132,7 +142,7 @@ class ProdutoUseCaseTest {
   @Test
   @DisplayName("Should return empty list when no products for category")
   void shouldReturnEmptyListWhenNoProductsForCategory() {
-    when(produtoGateway.buscarTodosProdutos()).thenReturn(Collections.emptyList());
+    when(produtoGateway.buscarProdutosPorCategoria(1L)).thenReturn(Collections.emptyList());
 
     assertThrows(UnprocessableEntityException.class,
         () -> produtoUseCase.buscarProdutosPorCategoria(1L));

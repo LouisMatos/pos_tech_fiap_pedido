@@ -1,11 +1,13 @@
 package br.com.postechfiap.jlapppedido.infra.produto.gateway;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import br.com.postechfiap.jlapppedido.shared.utils.Pagina;
 import java.util.List;
 import java.util.Optional;
-import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
-import br.com.postechfiap.jlapppedido.domain.categoria.model.Categoria;
 import br.com.postechfiap.jlapppedido.domain.produto.gateway.IProdutoGateway;
 import br.com.postechfiap.jlapppedido.domain.produto.mapper.ProdutoMapper;
 import br.com.postechfiap.jlapppedido.domain.produto.model.Produto;
@@ -43,11 +45,12 @@ public class ProdutoGateway implements IProdutoGateway {
   }
 
   @Override
-  public List<Produto> buscarTodosProdutos() {
-    log.info("Buscando todos os produtos cadastrados na base de dados!");
-    List<ProdutoSchema> produtoSchemas = produtoRepository.findAll();
-    return produtoSchemas.stream().map(schema -> ProdutoMapper.toDomain(schema))
-        .collect(Collectors.toList());
+  public Pagina<Produto> buscarProdutos(int pagina, int tamanho) {
+    log.info("Buscando produtos (página {}, tamanho {}) na base de dados!", pagina, tamanho);
+    Page<ProdutoSchema> page =
+        produtoRepository.findAll(PageRequest.of(pagina, tamanho, Sort.by("id")));
+    return new Pagina<>(page.getContent().stream().map(ProdutoMapper::toDomain).toList(), pagina,
+        tamanho, page.getTotalElements());
   }
 
   @Override
@@ -58,18 +61,9 @@ public class ProdutoGateway implements IProdutoGateway {
   }
 
   @Override
-  public List<Produto> buscarProdutosPorCategoria(Categoria categoria) {
-    log.info("Buscando todos os produtos cadastrados com a categoria: {} na base de dados!",
-        categoria.getNome());
-    List<ProdutoSchema> produtoSchema =
-        produtoRepository.findCategoriaEntityById(categoria.getId());
-    return produtoSchema.stream().map(schema -> ProdutoMapper.toDomain(schema)).toList();
-  }
-
-  @Override
   public List<Produto> buscarProdutosPorCategoria(Long categoriaId) {
     log.info("Buscando produto com o ID: {} na base de dados!", categoriaId);
-    List<ProdutoSchema> produtoSchema = produtoRepository.findCategoriaEntityById(categoriaId);
+    List<ProdutoSchema> produtoSchema = produtoRepository.findByCategoriaSchemaId(categoriaId);
     return produtoSchema.stream().map(schema -> ProdutoMapper.toDomain(schema)).toList();
   }
 

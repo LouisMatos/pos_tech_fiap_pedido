@@ -1,5 +1,11 @@
 package br.com.postechfiap.jlapppedido.infra.pedido.gateway;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import br.com.postechfiap.jlapppedido.domain.enums.Estado;
+import br.com.postechfiap.jlapppedido.domain.enums.StatusPagamento;
+import br.com.postechfiap.jlapppedido.shared.utils.Pagina;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -28,10 +34,27 @@ public class PedidoGateway implements IPedidoGateway {
   }
 
   @Override
-  public List<Pedido> buscarTodos() {
-    log.info("Buscando todos os pedidos cadastrados na base de dados!");
-    List<PedidoSchema> pedidoSchemas = pedidoRepository.findAll();
-    return pedidoSchemas.stream().map(schema -> PedidoMapper.toDomain(schema)).toList();
+  public Pagina<Pedido> buscarTodos(int pagina, int tamanho) {
+    log.info("Buscando pedidos (página {}, tamanho {}) na base de dados!", pagina, tamanho);
+    // mais recentes primeiro
+    Sort ordem = Sort.by(Sort.Direction.DESC, "id");
+    Page<PedidoSchema> page = pedidoRepository.findAll(PageRequest.of(pagina, tamanho, ordem));
+    return new Pagina<>(page.getContent().stream().map(PedidoMapper::toDomain).toList(), pagina,
+        tamanho, page.getTotalElements());
+  }
+
+  @Override
+  public List<Pedido> buscarPagosNaoEnviadosCozinha() {
+    return pedidoRepository
+        .findByStatusPagamentoAndEstadoAndEnviadoCozinhaFalse(StatusPagamento.APROVADO,
+            Estado.RECEBIDO)
+        .stream().map(PedidoMapper::toDomain).toList();
+  }
+
+  @Override
+  public List<Pedido> buscarNaoFinalizados() {
+    return pedidoRepository.findByEstadoNot(Estado.FINALIZADO).stream()
+        .map(PedidoMapper::toDomain).toList();
   }
 
   @Override

@@ -308,11 +308,11 @@
 											"`;",
 											"",
 											"function constructVisualizerPayload() {",
-											"    return { response: pm.response.json() }",
+											"    return { response: pm.response.json().itens }",
 											"}",
 											"",
 											"pm.visualizer.set(template, constructVisualizerPayload());// Stores the first pedido ID in a variable",
-											"var pedidos = pm.response.json();",
+											"var pedidos = pm.response.json().itens; // resposta paginada",
 											"var firstPedidoId = pedidos[0].id;",
 											"pm.globals.set(\"firstPedidoId\", firstPedidoId);"
 										],

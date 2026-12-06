@@ -8,6 +8,6 @@ import br.com.postechfiap.jlapppedido.infra.config.db.schema.ProdutoSchema;
 @Repository
 public interface ProdutoRepository extends JpaRepository<ProdutoSchema, Long> {
 
-  List<ProdutoSchema> findCategoriaEntityById(Long id);
+  List<ProdutoSchema> findByCategoriaSchemaId(Long categoriaId);
 
 }

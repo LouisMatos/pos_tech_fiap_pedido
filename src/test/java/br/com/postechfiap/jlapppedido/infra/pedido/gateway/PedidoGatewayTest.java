@@ -1,5 +1,9 @@
 package br.com.postechfiap.jlapppedido.infra.pedido.gateway;
 
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import br.com.postechfiap.jlapppedido.shared.utils.Pagina;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -64,12 +68,29 @@ public class PedidoGatewayTest {
   @Test
   public void shouldReturnAllPedidos() {
     List<PedidoSchema> pedidoSchemas = List.of(createFakePedidoSchema());
-    when(pedidoRepository.findAll()).thenReturn(pedidoSchemas);
+    when(pedidoRepository.findAll(PageRequest.of(0, 20, Sort.by(Sort.Direction.DESC, "id"))))
+        .thenReturn(new PageImpl<>(pedidoSchemas, PageRequest.of(0, 20), 41));
 
-    List<Pedido> result = pedidoGateway.buscarTodos();
+    Pagina<Pedido> result = pedidoGateway.buscarTodos(0, 20);
 
-    assertFalse(result.isEmpty());
-    verify(pedidoRepository, times(1)).findAll();
+    assertFalse(result.itens().isEmpty());
+    org.junit.jupiter.api.Assertions.assertEquals(41, result.total());
+  }
+
+  @Test
+  public void buscarPagosNaoEnviadosCozinhaFiltraNoBanco() {
+    when(pedidoRepository.findByStatusPagamentoAndEstadoAndEnviadoCozinhaFalse(
+        StatusPagamento.APROVADO, Estado.RECEBIDO)).thenReturn(List.of(createFakePedidoSchema()));
+
+    assertFalse(pedidoGateway.buscarPagosNaoEnviadosCozinha().isEmpty());
+  }
+
+  @Test
+  public void buscarNaoFinalizadosFiltraNoBanco() {
+    when(pedidoRepository.findByEstadoNot(Estado.FINALIZADO))
+        .thenReturn(List.of(createFakePedidoSchema()));
+
+    assertFalse(pedidoGateway.buscarNaoFinalizados().isEmpty());
   }
 
   @Test

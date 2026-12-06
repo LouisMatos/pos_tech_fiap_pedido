@@ -27,7 +27,8 @@ public class ItemPedidoSchema implements Serializable {
   @Column(name = "id_item_pedido")
   private Long id;
 
-  @ManyToOne(cascade = CascadeType.DETACH, fetch = FetchType.EAGER)
+  // LAZY: o item já vem pela coleção do pedido; o mapper não volta para o pedido
+  @ManyToOne(cascade = CascadeType.DETACH, fetch = FetchType.LAZY)
   @JoinColumn(name = "id_pedido", referencedColumnName = "id_pedido")
   private PedidoSchema pedidoSchema;
 

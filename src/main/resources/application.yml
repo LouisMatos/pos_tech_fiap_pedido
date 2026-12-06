@@ -28,6 +28,8 @@ spring:
     defer-datasource-initialization: true
     properties:
       hibernate:
+        # relações (EAGER ou LAZY) carregam em lotes de até 50 ids em vez de 1 consulta por linha
+        default_batch_fetch_size: 50
         jdbc:
           lob:
             non_contextual_creation: true

@@ -1,5 +1,7 @@
 package br.com.postechfiap.jlapppedido.infra.pedido.controller;
 
+import br.com.postechfiap.jlapppedido.shared.utils.Pagina;
+import org.springframework.web.bind.annotation.RequestParam;
 import java.util.List;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -35,9 +37,11 @@ public class PedidoController {
   }
 
   @GetMapping
-  public ResponseEntity<List<PedidoDTO>> buscarTodos() {
-    log.info("Iniciando a busca de todos os Pedidos!");
-    return ResponseEntity.ok().body(pedidoUseCase.buscarTodos());
+  public ResponseEntity<Pagina<PedidoDTO>> buscarTodos(
+      @RequestParam(defaultValue = "0") int pagina,
+      @RequestParam(defaultValue = "" + Pagina.TAMANHO_PADRAO) int tamanho) {
+    log.info("Iniciando a busca de Pedidos (página {})!", pagina);
+    return ResponseEntity.ok().body(pedidoUseCase.buscarTodos(pagina, tamanho));
   }
 
   @GetMapping("/{numero_pedido}/status_pagamento")

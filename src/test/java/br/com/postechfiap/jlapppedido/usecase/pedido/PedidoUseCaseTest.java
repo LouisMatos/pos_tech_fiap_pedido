@@ -1,5 +1,6 @@
 package br.com.postechfiap.jlapppedido.usecase.pedido;
 
+import br.com.postechfiap.jlapppedido.shared.utils.Pagina;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -74,27 +75,38 @@ public class PedidoUseCaseTest {
   }
 
   @Test
-  public void buscarTodosReturnsAllPedidos() {
+  public void buscarTodosDevolvePaginaSemBuscarItensPorPedido() {
     Pedido pedido1 = new Pedido();
     Pedido pedido2 = new Pedido();
-    when(pedidoGateway.buscarTodos()).thenReturn(Arrays.asList(pedido1, pedido2));
+    when(pedidoGateway.buscarTodos(0, 20))
+        .thenReturn(new Pagina<>(Arrays.asList(pedido1, pedido2), 0, 20, 2));
 
-    List<PedidoDTO> result = pedidoUseCase.buscarTodos();
+    Pagina<PedidoDTO> result = pedidoUseCase.buscarTodos(0, 20);
 
-    assertEquals(2, result.size());
-    verify(pedidoGateway, times(1)).buscarTodos();
-    verify(itemPedidoUseCase, times(2)).buscarItemPedido(any());
+    assertEquals(2, result.itens().size());
+    assertEquals(2, result.total());
+    verify(itemPedidoUseCase, times(0)).buscarItemPedido(any());
   }
 
   @Test
-  public void buscarTodosReturnsEmptyListWhenNoPedidos() {
-    when(pedidoGateway.buscarTodos()).thenReturn(Collections.emptyList());
+  public void buscarTodosAjustaPaginaETamanhoForaDosLimites() {
+    when(pedidoGateway.buscarTodos(0, 100))
+        .thenReturn(new Pagina<>(Collections.emptyList(), 0, 100, 0));
 
-    List<PedidoDTO> result = pedidoUseCase.buscarTodos();
+    Pagina<PedidoDTO> result = pedidoUseCase.buscarTodos(-3, 500);
 
-    assertEquals(0, result.size());
-    verify(pedidoGateway, times(1)).buscarTodos();
-    verify(itemPedidoUseCase, times(0)).buscarItemPedido(any());
+    assertEquals(100, result.tamanho());
+    verify(pedidoGateway).buscarTodos(0, 100);
+  }
+
+  @Test
+  public void buscarTodosReturnsEmptyPageWhenNoPedidos() {
+    when(pedidoGateway.buscarTodos(0, 20))
+        .thenReturn(new Pagina<>(Collections.emptyList(), 0, 20, 0));
+
+    Pagina<PedidoDTO> result = pedidoUseCase.buscarTodos(0, 20);
+
+    assertEquals(0, result.itens().size());
   }
 
   @Test
@@ -225,7 +237,8 @@ public class PedidoUseCaseTest {
     pedidoDTO.setStatusPagamento(StatusPagamento.APROVADO);
     pedidoDTO.setEstado(Estado.RECEBIDO);
     pedidoDTO.setEnviadoCozinha(false);
-    when(pedidoGateway.buscarTodos()).thenReturn(Arrays.asList(createFakePedido()));
+    when(pedidoGateway.buscarPagosNaoEnviadosCozinha())
+        .thenReturn(Arrays.asList(createFakePedido()));
     when(itemPedidoUseCase.buscarItemPedido(anyLong()))
         .thenReturn(Arrays.asList(new ItemPedidoDTO()));
     when(itemPedidoUseCase.buscarItemPedido(anyLong()))
@@ -242,7 +255,8 @@ public class PedidoUseCaseTest {
   @DisplayName("Scheduler não publica pedido já reivindicado por outra réplica")
   void processarPedidosPagosNaoPublicaQuandoOutraReplicaReivindicou()
       throws JsonProcessingException {
-    when(pedidoGateway.buscarTodos()).thenReturn(Arrays.asList(createFakePedidoPagoNaoEnviado()));
+    when(pedidoGateway.buscarPagosNaoEnviadosCozinha())
+        .thenReturn(Arrays.asList(createFakePedidoPagoNaoEnviado()));
     when(itemPedidoUseCase.buscarItemPedido(anyLong()))
         .thenReturn(Arrays.asList(new ItemPedidoDTO()));
     when(pedidoGateway.reivindicarEnvioCozinha(any())).thenReturn(false);
@@ -256,7 +270,7 @@ public class PedidoUseCaseTest {
   @DisplayName("Scheduler devolve a flag quando a publicação falha")
   void processarPedidosPagosDevolveFlagQuandoPublicacaoFalha() throws JsonProcessingException {
     Pedido pedido = createFakePedidoPagoNaoEnviado();
-    when(pedidoGateway.buscarTodos()).thenReturn(Arrays.asList(pedido));
+    when(pedidoGateway.buscarPagosNaoEnviadosCozinha()).thenReturn(Arrays.asList(pedido));
     when(itemPedidoUseCase.buscarItemPedido(anyLong()))
         .thenReturn(Arrays.asList(new ItemPedidoDTO()));
     when(pedidoGateway.reivindicarEnvioCozinha(any())).thenReturn(true);
@@ -323,7 +337,7 @@ public class PedidoUseCaseTest {
   @Test
   @DisplayName("Should return all orders for tracking")
   void shouldReturnAllOrdersForTracking() {
-    when(pedidoGateway.buscarTodos()).thenReturn(Arrays.asList(createFakePedido()));
+    when(pedidoGateway.buscarNaoFinalizados()).thenReturn(Arrays.asList(createFakePedido()));
 
     List<PedidoAcompanhamentoDTO> result = pedidoUseCase.buscarPedidosAcompanhamento();
 
@@ -333,7 +347,7 @@ public class PedidoUseCaseTest {
   @Test
   @DisplayName("Should return empty list when no orders for tracking")
   void shouldReturnEmptyListWhenNoOrdersForTracking() {
-    when(pedidoGateway.buscarTodos()).thenReturn(Collections.emptyList());
+    when(pedidoGateway.buscarNaoFinalizados()).thenReturn(Collections.emptyList());
 
     List<PedidoAcompanhamentoDTO> result = pedidoUseCase.buscarPedidosAcompanhamento();
 

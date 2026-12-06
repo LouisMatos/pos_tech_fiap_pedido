@@ -1,5 +1,7 @@
 package br.com.postechfiap.jlapppedido.infra.produto.controller;
 
+import br.com.postechfiap.jlapppedido.shared.utils.Pagina;
+import org.springframework.web.bind.annotation.RequestParam;
 import java.util.List;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -35,9 +37,11 @@ public class ProdutoController {
   }
 
   @GetMapping
-  public ResponseEntity<List<ProdutoDTO>> buscarTodosProdutos() {
-    log.info("Iniciando a busca de todos os Produtos");
-    return ResponseEntity.ok().body(produtoUseCase.buscarTodosProdutos());
+  public ResponseEntity<Pagina<ProdutoDTO>> buscarTodosProdutos(
+      @RequestParam(defaultValue = "0") int pagina,
+      @RequestParam(defaultValue = "" + Pagina.TAMANHO_PADRAO) int tamanho) {
+    log.info("Iniciando a busca de Produtos (página {})!", pagina);
+    return ResponseEntity.ok().body(produtoUseCase.buscarTodosProdutos(pagina, tamanho));
   }
 
   @GetMapping("/{id}/categoria")

@@ -1,5 +1,9 @@
 package br.com.postechfiap.jlapppedido.infra.produto.gateway;
 
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import br.com.postechfiap.jlapppedido.shared.utils.Pagina;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -77,12 +81,13 @@ class ProdutoGatewayTest {
   @Test
   @DisplayName("Should return all products")
   void shouldReturnAllProducts() {
-    when(produtoRepository.findAll()).thenReturn(Arrays.asList(createFakeProdutoSchema()));
+    when(produtoRepository.findAll(PageRequest.of(0, 20, Sort.by("id"))))
+        .thenReturn(new PageImpl<>(Arrays.asList(createFakeProdutoSchema())));
 
-    List<Produto> result = produtoGateway.buscarTodosProdutos();
+    Pagina<Produto> result = produtoGateway.buscarProdutos(0, 20);
 
     assertNotNull(result);
-    assertFalse(result.isEmpty());
+    assertFalse(result.itens().isEmpty());
   }
 
   @Test
@@ -100,7 +105,7 @@ class ProdutoGatewayTest {
   @DisplayName("Should return products by category")
   void shouldReturnProductsByCategory() {
     Long id = 1L;
-    when(produtoRepository.findCategoriaEntityById(id))
+    when(produtoRepository.findByCategoriaSchemaId(id))
         .thenReturn(Arrays.asList(createFakeProdutoSchema()));
 
     List<Produto> result = produtoGateway.buscarProdutosPorCategoria(id);

@@ -1,7 +1,7 @@
 package br.com.postechfiap.jlapppedido.usecase.produto;
 
+import br.com.postechfiap.jlapppedido.shared.utils.Pagina;
 import java.util.List;
-import java.util.Objects;
 import org.springframework.stereotype.Service;
 import br.com.postechfiap.jlapppedido.domain.categoria.gateway.ICategoriaGateway;
 import br.com.postechfiap.jlapppedido.domain.categoria.model.Categoria;
@@ -77,13 +77,13 @@ public class ProdutoUseCase {
     log.info("Produto com ID: {} deletado com sucesso!", id);
   }
 
-  public List<ProdutoDTO> buscarTodosProdutos() {
-    List<Produto> produtos = produtoGateway.buscarTodosProdutos();
-    if (produtos.isEmpty()) {
-      throw new UnprocessableEntityException("Nenhum produto cadastrado!");
-    }
-    log.info("Produtos encontrados! {}", produtos);
-    return produtos.stream().map(produto -> ProdutoMapper.toDTO(produto)).toList();
+  // Página vazia é 200 com itens [] (antes era 422 sem nenhum produto).
+  public Pagina<ProdutoDTO> buscarTodosProdutos(int pagina, int tamanho) {
+    Pagina<ProdutoDTO> resultado = produtoGateway
+        .buscarProdutos(Pagina.paginaValida(pagina), Pagina.tamanhoValido(tamanho))
+        .map(ProdutoMapper::toDTO);
+    log.info("Produtos encontrados: {} de {}", resultado.itens().size(), resultado.total());
+    return resultado;
   }
 
   public ProdutoDTO buscarProdutoPorId(Long id) {
@@ -95,10 +95,8 @@ public class ProdutoUseCase {
 
   public List<ProdutoDTO> buscarProdutosPorCategoria(Long categoriaId) {
 
-    List<Produto> produtos = produtoGateway.buscarTodosProdutos();
-
     log.info("Recuperando produtos com a categoria ID: {}", categoriaId);
-    produtos.removeIf(p -> !Objects.equals(p.getCategoria().getId(), categoriaId));
+    List<Produto> produtos = produtoGateway.buscarProdutosPorCategoria(categoriaId);
 
     if (produtos.isEmpty()) {
       throw new UnprocessableEntityException("Nenhum produto cadastrado com essa categoria!");

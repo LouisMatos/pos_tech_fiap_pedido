@@ -1,5 +1,6 @@
 package br.com.postechfiap.jlapppedido.infra.pedido.controller;
 
+import br.com.postechfiap.jlapppedido.shared.utils.Pagina;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -52,13 +53,14 @@ class PedidoControllerTest {
   @Test
   @DisplayName("Should return all orders")
   void shouldReturnAllOrders() {
-    List<PedidoDTO> pedidos = Collections.singletonList(new PedidoDTO());
-    when(pedidoUseCase.buscarTodos()).thenReturn(pedidos);
+    Pagina<PedidoDTO> pedidos =
+        new Pagina<>(Collections.singletonList(new PedidoDTO()), 0, 20, 1);
+    when(pedidoUseCase.buscarTodos(0, 20)).thenReturn(pedidos);
 
-    ResponseEntity<List<PedidoDTO>> result = pedidoController.buscarTodos();
+    ResponseEntity<Pagina<PedidoDTO>> result = pedidoController.buscarTodos(0, 20);
 
     assertNotNull(result.getBody());
-    assertFalse(result.getBody().isEmpty());
+    assertFalse(result.getBody().itens().isEmpty());
     assertEquals(200, result.getStatusCode().value());
   }
 

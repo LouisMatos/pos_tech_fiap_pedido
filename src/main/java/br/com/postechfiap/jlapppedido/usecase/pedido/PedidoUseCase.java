@@ -1,5 +1,6 @@
 package br.com.postechfiap.jlapppedido.usecase.pedido;
 
+import br.com.postechfiap.jlapppedido.shared.utils.Pagina;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.Comparator;
@@ -114,17 +115,13 @@ public class PedidoUseCase {
   }
 
 
-  public List<PedidoDTO> buscarTodos() {
-    List<PedidoDTO> pedidoDTOs =
-        pedidoGateway.buscarTodos().stream().map(pedido -> PedidoMapper.toDTO(pedido)).toList();
-
-    for (int i = 0; i < pedidoDTOs.size(); i++) {
-      pedidoDTOs.get(i)
-          .setItemPedidoDTOs(itemPedidoUseCase.buscarItemPedido(pedidoDTOs.get(i).getId()));
-    }
-
-    log.info("Pedidos encontrados! {}", pedidoDTOs);
-    return pedidoDTOs;
+  // Itens já vêm no mapeamento do pedido: sem consulta extra por pedido (N+1).
+  public Pagina<PedidoDTO> buscarTodos(int pagina, int tamanho) {
+    Pagina<PedidoDTO> resultado = pedidoGateway
+        .buscarTodos(Pagina.paginaValida(pagina), Pagina.tamanhoValido(tamanho))
+        .map(PedidoMapper::toDTO);
+    log.info("Pedidos encontrados: {} de {}", resultado.itens().size(), resultado.total());
+    return resultado;
   }
 
   public StatusPedidoDTO buscarStatusPagamentoPedido(String numero_pedido) {
@@ -195,7 +192,7 @@ public class PedidoUseCase {
   public List<PedidoAcompanhamentoDTO> buscarPedidosAcompanhamento() {
 
     List<PedidoDTO> pedidoDTOs =
-        pedidoGateway.buscarTodos().stream().map(pedido -> PedidoMapper.toDTO(pedido)).toList();
+        pedidoGateway.buscarNaoFinalizados().stream().map(PedidoMapper::toDTO).toList();
 
 
     List<PedidoAcompanhamentoDTO> lista = pedidoDTOs.stream()
@@ -219,10 +216,9 @@ public class PedidoUseCase {
 
   @Scheduled(fixedDelay = 30000)
   public void processarPedidosPagos() {
-    List<PedidoDTO> pedidoDTOs = pedidoGateway.buscarTodos().stream().map(PedidoMapper::toDTO)
-        .filter(pedido -> pedido.getStatusPagamento() == StatusPagamento.APROVADO)
-        .filter(pedido -> pedido.getEstado() == Estado.RECEBIDO)
-        .filter(pedido -> pedido.isEnviadoCozinha() == false)
+    // Filtro no banco (APROVADO, RECEBIDO, não enviado) em vez de carregar todos os pedidos
+    List<PedidoDTO> pedidoDTOs = pedidoGateway.buscarPagosNaoEnviadosCozinha().stream()
+        .map(PedidoMapper::toDTO)
         .peek(
             pedido -> pedido.setItemPedidoDTOs(itemPedidoUseCase.buscarItemPedido(pedido.getId())))
         .collect(Collectors.toList());

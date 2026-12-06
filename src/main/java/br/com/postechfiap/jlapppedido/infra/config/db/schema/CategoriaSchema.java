@@ -32,7 +32,8 @@ public class CategoriaSchema implements Serializable {
 
   private String descricao;
 
-  @OneToMany(mappedBy = "categoriaSchema", cascade = CascadeType.DETACH, fetch = FetchType.EAGER)
+  // LAZY: o mapper de categoria não lê os produtos
+  @OneToMany(mappedBy = "categoriaSchema", cascade = CascadeType.DETACH, fetch = FetchType.LAZY)
   private List<ProdutoSchema> produtoSchemas = new ArrayList<>();
 
 }
