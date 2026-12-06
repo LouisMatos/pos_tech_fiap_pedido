@@ -148,10 +148,12 @@ public class PedidoUseCase {
 
   public PedidoDTO atualizar(PedidoDTO pedidoDTO, String numeroPedido) {
 
-    this.buscaPedidoNumeroPedido(numeroPedido);
+    PedidoDTO atual = this.buscaPedidoNumeroPedido(numeroPedido);
 
     log.info("Convertendo para o dominio de Pedido!");
     Pedido pedido = PedidoMapper.toDomain(pedidoDTO);
+    // enviadoCozinha é controle interno do scheduler: o corpo do PUT não pode zerar
+    pedido.setEnviadoCozinha(atual.isEnviadoCozinha());
 
     log.info("Atualizando o pedido de numero: {} !", numeroPedido);
     pedido.setNumeroPedido(numeroPedido);

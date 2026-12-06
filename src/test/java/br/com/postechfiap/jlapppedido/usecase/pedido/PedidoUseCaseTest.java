@@ -297,6 +297,21 @@ public class PedidoUseCaseTest {
     assertTrue(result.isEnviadoCozinha());
   }
 
+  @Test
+  @DisplayName("PUT do pedido não zera enviadoCozinha")
+  void atualizarPreservaEnviadoCozinhaDoBanco() {
+    Pedido noBanco = createFakePedido();
+    noBanco.setEnviadoCozinha(true);
+    when(pedidoGateway.buscaPedidoNumeroPedido("N1")).thenReturn(Optional.of(noBanco));
+    when(pedidoGateway.atualizar(any(Pedido.class))).thenAnswer(inv -> inv.getArgument(0));
+    PedidoDTO corpo = createFakePedidoDTO();
+    corpo.setEnviadoCozinha(false);
+
+    PedidoDTO result = pedidoUseCase.atualizar(corpo, "N1");
+
+    assertTrue(result.isEnviadoCozinha());
+  }
+
   private Pedido createFakePedidoPagoNaoEnviado() {
     Pedido pedido = createFakePedido();
     pedido.setStatusPagamento(StatusPagamento.APROVADO);
