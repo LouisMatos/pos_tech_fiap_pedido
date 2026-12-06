@@ -67,7 +67,8 @@ jobs:
 
   publish:
     if: needs.resolve-env.outputs.environment != ''
-    runs-on: ubuntu-latest
+    # imagem arm64 nativa: nodes (t4g) e Lambda de todos os ambientes sao Graviton
+    runs-on: ubuntu-24.04-arm
     needs: resolve-env
     environment: ${{ needs.resolve-env.outputs.environment }}
     outputs:

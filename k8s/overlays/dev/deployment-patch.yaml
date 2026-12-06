@@ -23,3 +23,6 @@ spec:
         # RabbitMQ do dev roda no cluster, sem TLS (host/porta vêm do shared-mq-secret)
         - name: SPRING_RABBITMQ_SSL_ENABLED
           value: "false"
+        # dev: so C1 (startup mais rapido em node pequeno). hom/prod usam o JIT completo (C2).
+        - name: JAVA_TOOL_OPTIONS
+          value: "-XX:MaxRAMPercentage=75 -XX:+UseSerialGC -XX:TieredStopAtLevel=1"
