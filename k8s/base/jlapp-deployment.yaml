@@ -19,9 +19,30 @@ spec:
     spec:
       serviceAccountName: pedido-sa
       terminationGracePeriodSeconds: 45
+      # app não chama a API do Kubernetes (nem AWS SDK): sem token montado no pod
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      volumes:
+      # rootfs é somente leitura; Tomcat/JVM escrevem em /tmp
+      - name: tmp
+        emptyDir:
+          sizeLimit: 64Mi
       containers:
       - name: jlapp-pedido
         image: jlapp-pedido
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop: ["ALL"]
+        volumeMounts:
+        - name: tmp
+          mountPath: /tmp
 #        imagePullPolicy: Never
         ports:
         - containerPort: 8070

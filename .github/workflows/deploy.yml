@@ -11,8 +11,7 @@ on:
       - 'Postman/**'
 
 permissions:
-  contents: read
-  id-token: write   # necessario para OIDC (aws-actions/configure-aws-credentials)
+  contents: read   # o resto por job: id-token só onde assume role AWS
 
 jobs:
 
@@ -66,6 +65,9 @@ jobs:
           fi
 
   publish:
+    permissions:
+      contents: read
+      id-token: write
     if: needs.resolve-env.outputs.environment != ''
     # imagem arm64 nativa: nodes (t4g) e Lambda de todos os ambientes sao Graviton
     runs-on: ubuntu-24.04-arm
@@ -106,6 +108,9 @@ jobs:
         run: docker push "${{ steps.image.outputs.image }}"
 
   deploy:
+    permissions:
+      contents: read
+      id-token: write
     needs: [resolve-env, publish]
     if: needs.resolve-env.outputs.environment != ''
     runs-on: ubuntu-latest
@@ -156,7 +161,7 @@ jobs:
           echo "::add-mask::$MQ_PASSWORD"
 
           kubectl create secret generic pedido-db-secret \
-            --from-literal=url="jdbc:postgresql://${DB_HOST}:${DB_PORT}/${DB_NAME}" \
+            --from-literal=url="jdbc:postgresql://${DB_HOST}:${DB_PORT}/${DB_NAME}?sslmode=require" \
             --from-literal=username="${DB_USERNAME}" \
             --from-literal=password="${DB_PASSWORD}" \
             --dry-run=client -o yaml | kubectl apply -f -

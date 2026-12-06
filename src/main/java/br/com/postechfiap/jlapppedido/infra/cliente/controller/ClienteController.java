@@ -35,14 +35,14 @@ public class ClienteController {
 
   @GetMapping("/{cpf}")
   public ResponseEntity<ClienteDTO> buscarClientePorCpf(@PathVariable final String cpf) {
-    log.info("Iniciando a busca do cliente com o cpf: {}", cpf);
+    log.info("Iniciando a busca de cliente por CPF.");
     return ResponseEntity.ok().body(clienteUseCase.buscarClientePorCpf(cpf));
   }
 
   @DeleteMapping("/{cpf}")
   public ResponseEntity<Void> deletarClientePorCpf(@PathVariable final String cpf,
       @RequestBody ClienteExclusaoDTO clienteExclus) {
-    log.info("Iniciando a exclusão dos dados de cliente com o cpf: {}", cpf);
+    log.info("Iniciando a exclusão dos dados de um cliente.");
     clienteUseCase.deletarClientePorCpf(cpf, clienteExclus);
     return ResponseEntity.noContent().build();
   }

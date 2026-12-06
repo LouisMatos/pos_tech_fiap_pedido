@@ -15,6 +15,9 @@ import jakarta.servlet.http.HttpServletRequest;
 @ControllerAdvice
 public class ResourceExceptionHandler extends ResponseEntityExceptionHandler {
 
+  static final String MENSAGEM_ERRO_INTERNO = "Erro interno. Tente novamente mais tarde.";
+
+
   @Autowired
   private Logger log;
 
@@ -42,20 +45,21 @@ public class ResourceExceptionHandler extends ResponseEntityExceptionHandler {
         HttpStatus.UNPROCESSABLE_ENTITY, e.getMessage(), request.getRequestURI()));
   }
 
+  // 500: detalhe (mensagem e stack) só no log; o cliente recebe texto genérico
   @ExceptionHandler(RuntimeException.class)
   public ResponseEntity<StandardError> runtimeException(RuntimeException e,
       HttpServletRequest request) {
-    log.warn(e.getMessage());
+    log.error("Erro inesperado em {}", request.getRequestURI(), e);
     return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(new StandardError(
-        HttpStatus.INTERNAL_SERVER_ERROR, e.getMessage(), request.getRequestURI()));
+        HttpStatus.INTERNAL_SERVER_ERROR, MENSAGEM_ERRO_INTERNO, request.getRequestURI()));
   }
 
   @ExceptionHandler(Exception.class)
   public ResponseEntity<Object> handlerException(Exception e, Object body, HttpStatus httpStatus,
       HttpHeaders headers, WebRequest webRequest) {
-    log.warn(e.getMessage());
+    log.error("Erro inesperado", e);
     return ResponseEntity.status(httpStatus)
-        .body(new StandardError(httpStatus, e.getMessage(), webRequest.getContextPath()));
+        .body(new StandardError(httpStatus, MENSAGEM_ERRO_INTERNO, webRequest.getContextPath()));
   }
 
 }
