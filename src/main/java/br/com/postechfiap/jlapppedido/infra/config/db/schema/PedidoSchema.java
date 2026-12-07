@@ -53,6 +53,9 @@ public class PedidoSchema implements Serializable {
 
   private BigDecimal valorPedido;
 
+  // Só muda pelos updates do repositório (claim/reversão do scheduler): o save do pedido inteiro
+  // (status vindo da fila, PUT) não pode sobrescrever um claim feito no meio-tempo.
+  @Column(updatable = false)
   private boolean enviadoCozinha = false;
 
 }

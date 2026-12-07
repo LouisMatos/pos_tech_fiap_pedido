@@ -201,7 +201,10 @@ public class PedidoMapper {
     PedidoAcompanhamentoDTO pedidoAcompanhamentoDTO = new PedidoAcompanhamentoDTO();
     pedidoAcompanhamentoDTO.setNumeroPedido(pedidoDTO.getNumeroPedido());
     pedidoAcompanhamentoDTO.setEstado(pedidoDTO.getEstado());
-    pedidoAcompanhamentoDTO.setNomeCliente(pedidoDTO.getClienteDTO().getNome());
+    // pedido sem cliente identificado (totem anônimo)
+    if (pedidoDTO.getClienteDTO() != null) {
+      pedidoAcompanhamentoDTO.setNomeCliente(pedidoDTO.getClienteDTO().getNome());
+    }
     pedidoAcompanhamentoDTO.setDataPedido(pedidoDTO.getDataPedido());
     return pedidoAcompanhamentoDTO;
   }

@@ -18,6 +18,7 @@ public class ItemPedidoMapper {
       itemPedido.setProduto(ProdutoMapper.toDomain(schema.getProdutoSchema()));
       itemPedido.setQuantidade(schema.getQuantidade());
       itemPedido.setObservacao(schema.getObservacao());
+      itemPedidoList.add(itemPedido);
     }
     return itemPedidoList;
   }

@@ -53,7 +53,8 @@ public class ClienteDTO {
 
   @Override
   public String toString() {
-    return "ClienteDTO [id=" + id + ", nome=" + nome + ", cpf=" + cpf + ", email=" + email + "]";
+    // sem cpf/email: o toString acaba em log
+    return "ClienteDTO [id=" + id + ", nome=" + nome + "]";
   }
 
 }

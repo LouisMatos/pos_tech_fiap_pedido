@@ -9,7 +9,7 @@ O pedido carrega muito mais do que usa. Pontos confirmados no código em 2026-12
   - o scheduler da cozinha, a cada 30 s;
   - o acompanhamento;
   - a busca por categoria.
-- **N+1 explícito:** `buscarTodos` chama `buscarItemPedido` para cada pedido, sendo que os itens já vieram no mapeamento.
+- **N+1 explícito:** `buscarTodos` chama `buscarItemPedido` para cada pedido.
 
 ## Requisitos
 - **LAZY no que ninguém lê:** `ClienteSchema.pedidosSchema`, `CategoriaSchema.produtoSchemas` e `ItemPedidoSchema.pedidoSchema`. `ClienteMapper.toDomain` deixa de mapear `pedidos`.
@@ -22,7 +22,9 @@ O pedido carrega muito mais do que usa. Pontos confirmados no código em 2026-12
 - **Paginação em `GET /api/v1/pedidos` e `GET /api/v1/produtos`:**
   - parâmetros `pagina` (default 0) e `tamanho` (default 20, limitado a 1..100);
   - ordenação: pedidos do mais recente para o mais antigo (`id` decrescente); produtos por `id` crescente (catálogo).
-- `buscarTodos` deixa de buscar itens pedido a pedido.
+- `buscarTodos` continua buscando os itens pedido a pedido, mas só os da página (no máximo 100).
+  - Corrigido na revisão de 2026-12-07: a primeira versão desta spec removia essa busca dizendo que os itens "já vinham no mapeamento". Não vêm, porque os itens são ligados por `itens_pedido.pedidoid`, não pela coleção JPA (`mappedBy = "pedidoSchema"`, que fica nula), e `ItemPedidoMapper.toListDomain` nem adicionava os itens à lista.
+  - Com a remoção, `GET /pedidos` devolvia `itens: []`. Lote único (`findAllByPedidoidIn`) fica para quando pesar.
 
 ## Não-Requisitos
 - Não troca ManyToOne para LAZY nem adiciona `@Transactional` nos gateways.

@@ -1,12 +1,10 @@
 package br.com.postechfiap.jlapppedido.shared.exception;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
-import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 import br.com.postechfiap.jlapppedido.shared.logger.log.Logger;
 import jakarta.servlet.http.HttpServletRequest;
@@ -54,12 +52,13 @@ public class ResourceExceptionHandler extends ResponseEntityExceptionHandler {
         HttpStatus.INTERNAL_SERVER_ERROR, MENSAGEM_ERRO_INTERNO, request.getRequestURI()));
   }
 
+  // Antes os parâmetros (body, HttpStatus, HttpHeaders) não eram resolvíveis num
+  // @ExceptionHandler: o próprio handler falhava e a requisição caía no /error padrão.
   @ExceptionHandler(Exception.class)
-  public ResponseEntity<Object> handlerException(Exception e, Object body, HttpStatus httpStatus,
-      HttpHeaders headers, WebRequest webRequest) {
-    log.error("Erro inesperado", e);
-    return ResponseEntity.status(httpStatus)
-        .body(new StandardError(httpStatus, MENSAGEM_ERRO_INTERNO, webRequest.getContextPath()));
+  public ResponseEntity<StandardError> handlerException(Exception e, HttpServletRequest request) {
+    log.error("Erro inesperado em {}", request.getRequestURI(), e);
+    return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(new StandardError(
+        HttpStatus.INTERNAL_SERVER_ERROR, MENSAGEM_ERRO_INTERNO, request.getRequestURI()));
   }
 
 }

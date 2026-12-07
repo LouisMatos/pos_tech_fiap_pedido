@@ -75,7 +75,7 @@ public class PedidoUseCaseTest {
   }
 
   @Test
-  public void buscarTodosDevolvePaginaSemBuscarItensPorPedido() {
+  public void buscarTodosDevolvePaginaComItensDeCadaPedido() {
     Pedido pedido1 = new Pedido();
     Pedido pedido2 = new Pedido();
     when(pedidoGateway.buscarTodos(0, 20))
@@ -85,7 +85,8 @@ public class PedidoUseCaseTest {
 
     assertEquals(2, result.itens().size());
     assertEquals(2, result.total());
-    verify(itemPedidoUseCase, times(0)).buscarItemPedido(any());
+    // itens são ligados por pedidoid (a coleção JPA vem vazia): uma busca por pedido da página
+    verify(itemPedidoUseCase, times(2)).buscarItemPedido(any());
   }
 
   @Test

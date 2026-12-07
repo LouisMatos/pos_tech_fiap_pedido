@@ -138,7 +138,9 @@ jobs:
         run: |
           ENV="${{ needs.resolve-env.outputs.environment }}"
           DB_SECRET=$(aws secretsmanager get-secret-value --secret-id "jlapp-cluster-${ENV}-pedido-db-credentials" --query SecretString --output text)
-          MQ_SECRET=$(aws secretsmanager get-secret-value --secret-id "jlapp-cluster-${ENV}-mq-mq-credentials" --query SecretString --output text)
+          # dev: RabbitMQ no cluster (enable_mq=false); o shared-mq-secret vem do deploy-services-dev.sh
+          MQ_SECRET=""
+          [ "${ENV}" = "dev" ] || MQ_SECRET=$(aws secretsmanager get-secret-value --secret-id "jlapp-cluster-${ENV}-mq-mq-credentials" --query SecretString --output text)
 
           DB_HOST=$(echo "$DB_SECRET" | jq -r .host)
           echo "::add-mask::$DB_HOST"
@@ -166,7 +168,7 @@ jobs:
             --from-literal=password="${DB_PASSWORD}" \
             --dry-run=client -o yaml | kubectl apply -f -
 
-          kubectl create secret generic shared-mq-secret \
+          [ "${ENV}" = "dev" ] || kubectl create secret generic shared-mq-secret \
             --from-literal=host="${MQ_HOST}" \
             --from-literal=port="${MQ_PORT}" \
             --from-literal=username="${MQ_USERNAME}" \

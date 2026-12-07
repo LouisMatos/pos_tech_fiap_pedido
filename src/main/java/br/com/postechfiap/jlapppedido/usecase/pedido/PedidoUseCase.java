@@ -115,11 +115,15 @@ public class PedidoUseCase {
   }
 
 
-  // Itens já vêm no mapeamento do pedido: sem consulta extra por pedido (N+1).
+  // Itens são ligados por pedidoid (não pela coleção JPA, que vem vazia): uma busca de itens
+  // por pedido da página.
+  // ponytail: N+1 limitado ao tamanho da página (máx 100); trocar por findAllByPedidoidIn se pesar
   public Pagina<PedidoDTO> buscarTodos(int pagina, int tamanho) {
     Pagina<PedidoDTO> resultado = pedidoGateway
         .buscarTodos(Pagina.paginaValida(pagina), Pagina.tamanhoValido(tamanho))
         .map(PedidoMapper::toDTO);
+    resultado.itens().forEach(
+        pedido -> pedido.setItemPedidoDTOs(itemPedidoUseCase.buscarItemPedido(pedido.getId())));
     log.info("Pedidos encontrados: {} de {}", resultado.itens().size(), resultado.total());
     return resultado;
   }
@@ -172,7 +176,9 @@ public class PedidoUseCase {
 
     log.info("Atualizando o pedido de numero: {} !", numeroPedido);
     pedido.setNumeroPedido(numeroPedido);
-    pedido.setStatusPagamento(statusPagamento);
+    if (statusPagamento != null) {
+      pedido.setStatusPagamento(statusPagamento);
+    }
     // Estado só avança: evento atrasado/repetido não faz o pedido voltar (ex.: PRONTO -> RECEBIDO).
     if (estado != null && (pedido.getEstado() == null
         || estado.getValorEstado() >= pedido.getEstado().getValorEstado())) {
@@ -263,7 +269,7 @@ public class PedidoUseCase {
 
     if (!pedidoGateway.buscarStatusPagamentoPedido(numeroPedido).isEmpty()) {
       log.info("Numero de Pedido: {} já existe gerando novo numero", numeroPedido);
-      gerarNumeroPedido();
+      return gerarNumeroPedido();
     } else {
       log.info("Numero de Pedido: {} disponivel para ser utilizado!", numeroPedido);
     }

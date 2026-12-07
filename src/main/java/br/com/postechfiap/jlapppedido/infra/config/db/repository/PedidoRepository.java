@@ -28,4 +28,9 @@ public interface PedidoRepository extends JpaRepository<PedidoSchema, Long> {
   @Query("update pedidos p set p.enviadoCozinha = true where p.id = :id and p.enviadoCozinha = false")
   int marcarEnviadoCozinhaSeNaoEnviado(@Param("id") Long id);
 
+  @Transactional
+  @Modifying
+  @Query("update pedidos p set p.enviadoCozinha = :enviado where p.id = :id")
+  int atualizarEnviadoCozinha(@Param("id") Long id, @Param("enviado") boolean enviado);
+
 }

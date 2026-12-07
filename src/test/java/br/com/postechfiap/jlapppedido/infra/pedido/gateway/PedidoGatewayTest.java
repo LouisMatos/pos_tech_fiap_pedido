@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -120,15 +121,12 @@ public class PedidoGatewayTest {
   @Test
   public void shouldUpdateEnviadoCozinha() {
     Long id = 1L;
-    PedidoSchema pedidoSchema = new PedidoSchema();
-    pedidoSchema.setEnviadoCozinha(false);
-    when(pedidoRepository.findById(id)).thenReturn(Optional.of(pedidoSchema));
 
     pedidoGateway.atualizarEnviadoCozinha(id, true);
 
-    assertTrue(pedidoSchema.isEnviadoCozinha());
-    verify(pedidoRepository, times(1)).findById(id);
-    verify(pedidoRepository, times(1)).save(pedidoSchema);
+    // update só da flag (não lê nem salva o pedido inteiro)
+    verify(pedidoRepository, times(1)).atualizarEnviadoCozinha(id, true);
+    verify(pedidoRepository, never()).save(any(PedidoSchema.class));
   }
 
   private Pedido createFakePedido() {

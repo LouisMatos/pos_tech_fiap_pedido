@@ -81,11 +81,8 @@ public class PedidoGateway implements IPedidoGateway {
   @Override
   public void atualizarEnviadoCozinha(Long id, boolean enviadoCozinha) {
     log.info("Atualizando pedido enviado para cozinha: {}!", id);
-    Optional<PedidoSchema> pedidoSchema = pedidoRepository.findById(id);
-
-    pedidoSchema.get().setEnviadoCozinha(enviadoCozinha);
-
-    pedidoRepository.save(pedidoSchema.get());
+    // update só da flag: não sobrescreve estado/status alterados no meio-tempo
+    pedidoRepository.atualizarEnviadoCozinha(id, enviadoCozinha);
 
   }
 

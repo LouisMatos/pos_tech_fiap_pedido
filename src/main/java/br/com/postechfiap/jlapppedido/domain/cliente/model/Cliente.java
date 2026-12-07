@@ -67,8 +67,8 @@ public class Cliente {
 
   @Override
   public String toString() {
-    return "Cliente [id=" + id + ", nome=" + nome + ", cpf=" + cpf + ", email=" + email
-        + ", pedidos=" + pedidos + "]";
+    // sem cpf/email: o toString acaba em log
+    return "Cliente [id=" + id + ", nome=" + nome + ", pedidos=" + pedidos + "]";
   }
 
 }
